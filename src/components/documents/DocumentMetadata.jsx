@@ -22,7 +22,7 @@ export default function DocumentMetadata({ document: doc }) {
             <p className="text-[11px] text-ink2">Document metadata</p>
           </div>
         </div>
-        <StatusBadge status={doc.status} />
+        <StatusBadge status={doc.status} uploadDate={doc.uploadDate} measured={doc.processing?.measured} />
       </div>
       <dl className="grid grid-cols-2 md:grid-cols-5 divide-y md:divide-y-0 md:divide-x divide-line/60">
         {items.map(({ icon: Icon, label, value }) => (

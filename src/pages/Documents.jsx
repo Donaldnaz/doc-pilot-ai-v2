@@ -25,6 +25,8 @@ export default function Documents() {
   const [renameTarget, setRenameTarget] = useState(null);
   const [renameValue, setRenameValue] = useState('');
   const [removeTarget, setRemoveTarget] = useState(null);
+  const [removeError, setRemoveError] = useState('');
+  const [removing, setRemoving] = useState(false);
 
   useEffect(() => {
     const fromUrl = searchParams.get('status') || 'all';
@@ -71,7 +73,10 @@ export default function Documents() {
     setRenameTarget(doc);
     setRenameValue(doc.name.replace(/\.[^.]+$/, ''));
   };
-  const openRemove = (doc) => setRemoveTarget(doc);
+  const openRemove = (doc) => {
+    setRemoveError('');
+    setRemoveTarget(doc);
+  };
 
   const doRename = () => {
     if (!renameTarget || !renameValue.trim()) return;
@@ -81,10 +86,18 @@ export default function Documents() {
     setRenameTarget(null);
   };
 
-  const doRemove = () => {
-    if (!removeTarget) return;
-    removeDocument(removeTarget.id);
-    setRemoveTarget(null);
+  const doRemove = async () => {
+    if (!removeTarget || removing) return;
+    setRemoving(true);
+    setRemoveError('');
+    try {
+      await removeDocument(removeTarget.id);
+      setRemoveTarget(null);
+    } catch (err) {
+      setRemoveError(err.message || 'Could not delete this document. It is still in your library.');
+    } finally {
+      setRemoving(false);
+    }
   };
 
   if (loading) {
@@ -239,19 +252,24 @@ export default function Documents() {
       {/* Remove confirm modal */}
       <Modal
         open={!!removeTarget}
-        onClose={() => setRemoveTarget(null)}
+        onClose={() => { if (!removing) setRemoveTarget(null); }}
         title="Remove document"
         footer={
           <>
-            <Button variant="ghost" size="sm" onClick={() => setRemoveTarget(null)}>Cancel</Button>
-            <Button variant="danger" size="sm" onClick={doRemove}><Trash2 size={13} /> Remove</Button>
+            <Button variant="ghost" size="sm" onClick={() => setRemoveTarget(null)} disabled={removing}>Cancel</Button>
+            <Button variant="danger" size="sm" onClick={doRemove} disabled={removing}>
+              <Trash2 size={13} /> {removing ? 'Removing…' : 'Remove'}
+            </Button>
           </>
         }
       >
         <p className="text-ink2 leading-relaxed">
           Remove <span className="text-ink font-medium">{removeTarget?.name}</span> from your library?
-          This action cannot be undone.
+          This only finishes if the library accepts the delete.
         </p>
+        {removeError && (
+          <p className="mt-3 text-sm text-danger leading-relaxed" role="alert">{removeError}</p>
+        )}
       </Modal>
     </div>
   );

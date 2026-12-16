@@ -4,6 +4,7 @@ import {
   HelpCircle, GitCompareArrows, FileStack,
 } from 'lucide-react';
 import { analysisTypes } from '../../data/mockAnalysis';
+import { statusLabel } from '../../utils/documents';
 
 const ICONS = {
   FileText, Lightbulb, ShieldAlert, CheckSquare, CalendarClock, Tags, HelpCircle, GitCompareArrows,
@@ -44,7 +45,7 @@ export default function AnalysisSelector({ value, onChange, documents, docA, doc
             <option value="" disabled>Choose a document…</option>
             {choices.map((d) => (
               <option key={d.id} value={d.id}>
-                {d.name}{d.status !== 'ready' ? ` · ${d.status}` : ''}
+                {d.name}{d.status !== 'ready' ? ` · ${statusLabel(d)}` : ''}
               </option>
             ))}
           </select>

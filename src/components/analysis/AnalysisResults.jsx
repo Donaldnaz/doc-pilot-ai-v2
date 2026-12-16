@@ -146,7 +146,7 @@ export default function AnalysisResults({ result, documentName }) {
               <div key={group.type}>
                 <p className="text-[10px] uppercase tracking-wider text-ink2/70 mb-1.5">{group.type}</p>
                 <div className="flex flex-wrap gap-1.5">
-                  {(group.values || []).map((v, i) => (
+                  {(Array.isArray(group.values) ? group.values : []).map((v, i) => (
                     <span key={i} className="rounded-full border border-line bg-panel2/60 px-2.5 py-1 text-[11px] text-ink2">{v}</span>
                   ))}
                 </div>

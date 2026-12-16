@@ -183,7 +183,7 @@ export default function Search() {
                 <span className="text-sm font-medium truncate group-hover:text-accent transition-colors">
                   {r.document.name}
                 </span>
-                <StatusBadge status={r.document.status} />
+                <StatusBadge status={r.document.status} uploadDate={r.document.uploadDate} measured={r.document.processing?.measured} />
                 {linked && <ArrowRight size={13} className="ml-auto text-ink2/50 group-hover:text-accent shrink-0" />}
               </div>
               <p className="mt-2 text-xs leading-relaxed text-ink2">

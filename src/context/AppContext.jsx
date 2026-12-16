@@ -1,9 +1,9 @@
 import React, { createContext, useContext, useEffect, useState, useCallback, useRef } from 'react';
-import { getDocuments, getDocument, requestUploadUrl, completeUpload, buildLocalDocument } from '../services/documentService';
+import { getDocuments, deleteDocument, requestUploadUrl, completeUpload, buildLocalDocument } from '../services/documentService';
 import { getConversations, sendMessage } from '../services/chatService';
 import { USE_MOCK_API } from '../services/api';
 import { generateId, fileExtension } from '../utils/format';
-import { normalizeDocument } from '../utils/documents';
+import { normalizeDocument, isPreparingStatus, asList } from '../utils/documents';
 import { useAuth } from './AuthContext';
 
 const STORAGE_KEY = 'docpilot_state_v1';
@@ -27,6 +27,7 @@ export function AppProvider({ children }) {
   const [error, setError] = useState(null);
   const [pageTitle, setPageTitle] = useState('');
   const hydratedRef = useRef(false);
+  const libraryEpoch = useRef(0);
 
   // Persist mock session state (documents + conversations) for this tab.
   useEffect(() => {
@@ -56,7 +57,7 @@ export function AppProvider({ children }) {
     (async () => {
       const persisted = loadPersisted();
       if (USE_MOCK_API && persisted && (persisted.documents?.length || persisted.conversations?.length)) {
-        const docs = (persisted.documents || []).map(normalizeDocument);
+        const docs = asList(persisted.documents).map(normalizeDocument);
         setDocuments(docs);
         setConversations(persisted.conversations || []);
         hydratedRef.current = true;
@@ -66,10 +67,10 @@ export function AppProvider({ children }) {
       try {
         const [docs, convs] = await Promise.all([getDocuments(), getConversations()]);
         if (cancelled) return;
-        const normalized = (docs || []).map(normalizeDocument);
+        const normalized = asList(docs).map(normalizeDocument);
         setDocuments(normalized);
         setConversations((prev) => {
-          const remote = convs || [];
+          const remote = asList(convs);
           const remoteIds = new Set(remote.map((c) => c.id));
           const saved = (persisted?.conversations || []).filter((c) => !remoteIds.has(c.id));
           const local = prev.filter((c) => !remoteIds.has(c.id) && !saved.some((s) => s.id === c.id));
@@ -104,19 +105,71 @@ export function AppProvider({ children }) {
     [patchDocument]
   );
 
-  const removeDocument = useCallback((id) => {
+  const applyRemoteDocuments = useCallback((remote, epoch) => {
+    if (epoch !== libraryEpoch.current) return;
+    const normalized = asList(remote).map(normalizeDocument);
+    setDocuments((prev) => {
+      if (epoch !== libraryEpoch.current) return prev;
+      const remoteIds = new Set(normalized.map((d) => d.id));
+      const pending = prev.filter((d) => !remoteIds.has(d.id));
+      const sameSize = pending.length === 0 && prev.length === normalized.length;
+      const unchanged = sameSize && prev.every((d) => {
+        const next = normalized.find((item) => item.id === d.id);
+        return next
+          && next.status === d.status
+          && next.name === d.name
+          && next.size === d.size
+          && next.uploadDate === d.uploadDate;
+      });
+      if (unchanged) return prev;
+      return [...pending, ...normalized];
+    });
+  }, []);
+
+  const removeDocument = useCallback(async (id) => {
+    await deleteDocument(id);
+    libraryEpoch.current += 1;
     setDocuments((prev) => prev.filter((d) => d.id !== id));
   }, []);
 
   const refreshDocuments = useCallback(async () => {
-    const remote = (await getDocuments()).map(normalizeDocument);
-    setDocuments((prev) => {
-      const ids = new Set(remote.map((d) => d.id));
-      const pending = prev.filter((d) => !ids.has(d.id));
-      return [...pending, ...remote];
-    });
-    setError(null);
-  }, []);
+    const epoch = libraryEpoch.current;
+    const remote = await getDocuments();
+    applyRemoteDocuments(remote, epoch);
+    if (epoch === libraryEpoch.current) setError(null);
+  }, [applyRemoteDocuments]);
+
+  const preparingKey = documents
+    .filter((doc) => isPreparingStatus(doc.status))
+    .map((doc) => doc.id)
+    .sort()
+    .join('|');
+
+  // Refetch library status while any file can still change. Stop when every
+  // file is ready or failed. Do not invent a ready state if the server stays put.
+  useEffect(() => {
+    if (!user || USE_MOCK_API || !preparingKey) return undefined;
+    let cancelled = false;
+
+    const tick = async () => {
+      const epoch = libraryEpoch.current;
+      try {
+        const remote = await getDocuments();
+        if (cancelled) return;
+        applyRemoteDocuments(remote, epoch);
+      } catch {
+        /* keep the last status the library returned */
+      }
+    };
+
+    const first = setTimeout(tick, 4000);
+    const timer = setInterval(tick, 15000);
+    return () => {
+      cancelled = true;
+      clearTimeout(first);
+      clearInterval(timer);
+    };
+  }, [user, preparingKey, applyRemoteDocuments]);
 
   /**
    * Simulated upload. Runs the real service flow (upload-url → complete)
@@ -149,32 +202,18 @@ export function AppProvider({ children }) {
       // Step 3 — notify Lambda upload is done → triggers Knowledge Base sync
       await completeUpload({ documentId });
 
-      const doc = normalizeDocument(buildLocalDocument({
-        documentId,
-        fileName: file.name,
-        fileSize: file.size,
-        fileType: ext,
-      }));
+      const doc = normalizeDocument({
+        ...buildLocalDocument({
+          documentId,
+          fileName: file.name,
+          fileSize: file.size,
+          fileType: ext,
+        }),
+        status: USE_MOCK_API ? 'uploaded' : 'processing',
+      });
       setDocuments((prev) => [doc, ...prev]);
 
-      if (!USE_MOCK_API) {
-        patchDocument(documentId, {
-          status: 'processing',
-          processing: { pagesProcessed: 0, chunksIndexed: 0, progress: 25, indexed: false },
-        });
-        const poll = async (attempt) => {
-          try {
-            const fresh = normalizeDocument(await getDocument(documentId));
-            patchDocument(documentId, fresh);
-            if (fresh.status === 'ready' || fresh.status === 'failed' || attempt >= 5) return;
-          } catch {
-            return;
-          }
-          setTimeout(() => poll(attempt + 1), 4000);
-        };
-        setTimeout(() => poll(0), 3000);
-        return documentId;
-      }
+      if (!USE_MOCK_API) return documentId;
 
       // Simulate processing: uploaded → processing → ready
       patchDocument(documentId, { status: 'processing' });
@@ -186,6 +225,7 @@ export function AppProvider({ children }) {
             chunksIndexed: 6,
             progress: 40,
             indexed: false,
+            measured: true,
           },
         }));
       }, 1500);
@@ -197,13 +237,14 @@ export function AppProvider({ children }) {
             chunksIndexed: 14,
             progress: 80,
             indexed: true,
+            measured: true,
           },
         }));
       }, 3500);
       setTimeout(() => {
         patchDocument(documentId, {
           status: 'ready',
-          processing: { pagesProcessed: doc.pages || 10, chunksIndexed: 18, progress: 100, indexed: true },
+          processing: { pagesProcessed: doc.pages || 10, chunksIndexed: 18, progress: 100, indexed: true, measured: true },
         });
       }, 5500);
 

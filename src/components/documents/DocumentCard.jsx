@@ -4,7 +4,7 @@ import { Pencil, Trash2 } from 'lucide-react';
 import FileTypeIcon from '../common/FileTypeIcon';
 import StatusBadge from '../common/StatusBadge';
 import { formatBytes, formatDate } from '../../utils/format';
-import { documentPath } from '../../utils/documents';
+import { documentPath, isLongPreparing } from '../../utils/documents';
 
 export default function DocumentCard({ doc, onRename, onRemove }) {
   return (
@@ -44,7 +44,12 @@ export default function DocumentCard({ doc, onRename, onRemove }) {
         </div>
       </div>
       <div className="relative mt-4 pointer-events-none">
-        <StatusBadge status={doc.status} />
+        <StatusBadge status={doc.status} uploadDate={doc.uploadDate} measured={doc.processing?.measured} />
+        {isLongPreparing(doc) && (
+          <p className="mt-2 text-[12px] leading-snug text-ink2">
+            Still being prepared. The library has not marked this file ready.
+          </p>
+        )}
       </div>
     </article>
   );

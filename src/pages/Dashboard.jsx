@@ -8,7 +8,7 @@ import StatusBadge from '../components/common/StatusBadge';
 import FileTypeIcon from '../components/common/FileTypeIcon';
 import Button from '../components/common/Button';
 import { formatBytes, formatDate } from '../utils/format';
-import { documentPath } from '../utils/documents';
+import { documentPath, isLongPreparing, isPreparingStatus } from '../utils/documents';
 
 const EXAMPLES = [
   'Summarise the latest document.',
@@ -29,9 +29,8 @@ export default function Dashboard() {
   const navigate = useNavigate();
   const [question, setQuestion] = useState('');
 
-  const processing = documents.filter((d) =>
-    ['processing', 'uploaded', 'pending_upload'].includes(d.status)
-  ).length;
+  const preparingDocs = documents.filter((d) => isPreparingStatus(d.status));
+  const staleCount = preparingDocs.filter((d) => isLongPreparing(d)).length;
 
   const recent = [...documents]
     .sort((a, b) => new Date(b.uploadDate) - new Date(a.uploadDate))
@@ -58,9 +57,11 @@ export default function Dashboard() {
             {firstName ? `${firstName}, what should we read?` : 'What should we read?'}
           </h2>
           <p className="mt-3 max-w-xl text-[15px] text-ink2">
-            {processing > 0
-              ? `${processing} ${processing === 1 ? 'file is' : 'files are'} still processing. You can still ask about what you have uploaded.`
-              : 'Ask a question, or open a file below.'}
+            {staleCount > 0
+              ? `${staleCount} ${staleCount === 1 ? 'file is' : 'files are'} still being prepared. The library has not marked them ready. You can still ask about what you have uploaded.`
+              : preparingDocs.length > 0
+                ? `${preparingDocs.length} ${preparingDocs.length === 1 ? 'file is' : 'files are'} still processing. You can still ask about what you have uploaded.`
+                : 'Ask a question, or open a file below.'}
           </p>
         </div>
         <Button onClick={() => navigate('/documents')}>
@@ -133,7 +134,7 @@ export default function Dashboard() {
                 {(doc.fileType || 'file').toUpperCase()} · {formatBytes(doc.size)} · {formatDate(doc.uploadDate)}
               </p>
             </div>
-            <StatusBadge status={doc.status} />
+            <StatusBadge status={doc.status} uploadDate={doc.uploadDate} measured={doc.processing?.measured} />
           </Link>
         ))}
       </section>

@@ -40,7 +40,9 @@ export default function DocumentTable({ documents, onRename, onRemove }) {
               <td className="px-4 py-3 text-xs text-ink2">{formatBytes(doc.size)}</td>
               <td className="px-4 py-3 text-xs text-ink2">{doc.pages ?? '—'}</td>
               <td className="px-4 py-3 text-xs text-ink2">{formatDate(doc.uploadDate)}</td>
-              <td className="px-4 py-3"><StatusBadge status={doc.status} /></td>
+              <td className="px-4 py-3">
+                <StatusBadge status={doc.status} uploadDate={doc.uploadDate} measured={doc.processing?.measured} />
+              </td>
               <td className="px-4 py-3">
                 <div className="flex items-center justify-end gap-1">
                   <Link

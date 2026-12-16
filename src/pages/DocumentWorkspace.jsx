@@ -8,6 +8,7 @@ import ProcessingStatus from '../components/documents/ProcessingStatus';
 import ChatPanel from '../components/chat/ChatPanel';
 import EmptyState from '../components/common/EmptyState';
 import LoadingState from '../components/common/LoadingState';
+import { statusLabel } from '../utils/documents';
 
 const SUGGESTED = [
   'Summarise this document.',
@@ -87,7 +88,7 @@ export default function DocumentWorkspace() {
         <div className="min-w-0 flex-1">
           <h2 className="text-sm font-semibold truncate">{doc.name}</h2>
           <p className="text-[11px] text-ink2">
-            {(doc.fileType || 'file').toUpperCase()} · {doc.status}
+            {(doc.fileType || 'file').toUpperCase()} · {statusLabel(doc)}
           </p>
         </div>
         <button
@@ -108,7 +109,7 @@ export default function DocumentWorkspace() {
             <DocumentPreview document={doc} />
           </div>
           <DocumentMetadata document={doc} />
-          <ProcessingStatus processing={doc.processing} status={doc.status} />
+          <ProcessingStatus processing={doc.processing} status={doc.status} uploadDate={doc.uploadDate} />
         </div>
 
         {panelOpen && (

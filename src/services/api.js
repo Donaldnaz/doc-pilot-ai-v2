@@ -45,18 +45,26 @@ async function request(method, path, body) {
     let detail = response.statusText;
     try {
       const data = await response.json();
-      detail = data.message || detail;
+      detail = data.message || data.error || detail;
     } catch {
       /* ignore body parse errors */
     }
     throw new ApiError(`API request failed (${response.status}): ${detail}`, response.status);
   }
-  return response.json();
+  if (response.status === 204) return null;
+  const text = await response.text();
+  if (!text) return null;
+  try {
+    return JSON.parse(text);
+  } catch {
+    throw new ApiError(`API request failed (${response.status}): response was not JSON`, response.status);
+  }
 }
 
 export const api = {
   get: (path) => request('GET', path),
   post: (path, body) => request('POST', path, body),
+  delete: (path) => request('DELETE', path),
 };
 
 /** Small artificial delay used by the mock services for realistic loading states. */

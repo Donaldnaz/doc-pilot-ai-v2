@@ -50,6 +50,14 @@ export function mockCompleteUpload({ documentId }) {
   }));
 }
 
+export function mockDeleteDocument(id) {
+  return delay(250).then(() => {
+    const index = mockDocuments.findIndex((d) => d.id === id);
+    if (index >= 0) mockDocuments.splice(index, 1);
+    return { id, deleted: true };
+  });
+}
+
 // ---------------------------------------------------------------------------
 // Chat
 // ---------------------------------------------------------------------------
