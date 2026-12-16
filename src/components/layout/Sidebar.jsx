@@ -1,26 +1,29 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { NavLink } from 'react-router-dom';
 import {
   LayoutDashboard, FileText, Sparkles, BarChart3,
-  Search, Settings, ChevronsLeft, Building2, ChevronDown,
-  Zap,
+  Search, ChevronsLeft, Zap, LogOut,
 } from 'lucide-react';
+import { useAuth } from '../../context/AuthContext';
+import { initials } from '../../utils/format';
 
 const NAV = [
-  { to: '/',          label: 'Dashboard',         icon: LayoutDashboard, end: true },
-  { to: '/documents', label: 'My Documents',       icon: FileText },
-  { to: '/assistant', label: 'AI Assistant',       icon: Sparkles },
-  { to: '/analysis',  label: 'Document Analysis',  icon: BarChart3 },
-  { to: '/search',    label: 'Search',             icon: Search },
-  { to: '/settings',  label: 'Settings',           icon: Settings },
+  { to: '/', label: 'Home', icon: LayoutDashboard, end: true },
+  { to: '/documents', label: 'Documents', icon: FileText },
+  { to: '/assistant', label: 'Assistant', icon: Sparkles },
+  { to: '/analysis', label: 'Analysis', icon: BarChart3 },
+  { to: '/search', label: 'Search', icon: Search },
 ];
 
 export default function Sidebar({ collapsed, onToggle, mobileOpen, onCloseMobile }) {
+  const { user, signOut } = useAuth();
+  const [photoFailed, setPhotoFailed] = useState(false);
+
   return (
     <>
       {mobileOpen && (
         <div
-          className="fixed inset-0 z-30 bg-black/60 backdrop-blur-sm lg:hidden"
+          className="fixed inset-0 z-30 bg-black/40 backdrop-blur-sm lg:hidden"
           onClick={onCloseMobile}
         />
       )}
@@ -28,20 +31,19 @@ export default function Sidebar({ collapsed, onToggle, mobileOpen, onCloseMobile
       <aside
         className={`
           fixed lg:sticky top-0 left-0 z-40 h-screen shrink-0 flex flex-col
-          bg-sidebar border-r border-line
+          bg-sidebar/95 backdrop-blur-md border-r border-line
           transition-[width,transform] duration-300 ease-in-out
-          ${collapsed ? 'w-[60px]' : 'w-[220px]'}
+          ${collapsed ? 'w-[60px]' : 'w-[200px]'}
           ${mobileOpen ? 'translate-x-0' : '-translate-x-full lg:translate-x-0'}
         `}
       >
-        {/* Logo */}
         <div className={`flex items-center h-14 border-b border-line shrink-0 ${collapsed ? 'justify-center px-0' : 'px-4 gap-3'}`}>
           <div className="w-7 h-7 rounded-lg bg-accent flex items-center justify-center shrink-0">
             <Zap size={14} className="text-white" fill="white" />
           </div>
           {!collapsed && (
-            <span className="text-[15px] font-semibold tracking-tight">
-              DocPilot<span className="text-accent"> AI</span>
+            <span className="font-display text-[18px] leading-none tracking-tight">
+              DocPilot
             </span>
           )}
           <button
@@ -56,7 +58,6 @@ export default function Sidebar({ collapsed, onToggle, mobileOpen, onCloseMobile
           </button>
         </div>
 
-        {/* Nav items */}
         <nav className="flex-1 overflow-y-auto py-3 px-2 space-y-0.5">
           {NAV.map(({ to, label, icon: Icon, end }) => (
             <NavLink
@@ -66,11 +67,11 @@ export default function Sidebar({ collapsed, onToggle, mobileOpen, onCloseMobile
               onClick={onCloseMobile}
               title={collapsed ? label : undefined}
               className={({ isActive }) =>
-                `flex items-center gap-2.5 rounded-lg px-2.5 py-2 text-[13px] font-medium
+                `flex items-center gap-2.5 px-3 py-2.5 text-[14px] font-medium
                  transition-colors cursor-pointer
-                 ${collapsed ? 'justify-center' : ''}
+                 ${collapsed ? 'justify-center rounded-xl' : 'rounded-full'}
                  ${isActive
-                   ? 'bg-accent/10 text-accent'
+                   ? 'bg-accent/15 text-accent'
                    : 'text-ink2 hover:text-ink hover:bg-panel2'
                  }`
               }
@@ -81,33 +82,40 @@ export default function Sidebar({ collapsed, onToggle, mobileOpen, onCloseMobile
           ))}
         </nav>
 
-        {/* Bottom — workspace + user */}
-        <div className="border-t border-line px-2 py-3 space-y-1 shrink-0">
-          {!collapsed && (
-            <button
-              className="w-full flex items-center gap-2 rounded-lg px-2.5 py-2 text-[12px] text-ink2 hover:text-ink hover:bg-panel2 cursor-pointer transition-colors"
-              onClick={() => {}}
-            >
-              <Building2 size={14} className="text-ink3 shrink-0" />
-              <span className="truncate flex-1 text-left">Acme Corp</span>
-              <ChevronDown size={12} className="text-ink3" />
-            </button>
-          )}
-          <div
-            className={`flex items-center gap-2.5 rounded-lg px-2.5 py-2 hover:bg-panel2 cursor-pointer transition-colors ${collapsed ? 'justify-center' : ''}`}
-            title="Sarah Mensah"
-          >
-            <div className="w-6 h-6 rounded-full bg-accent/20 text-accent text-[10px] font-bold flex items-center justify-center shrink-0 ring-1 ring-accent/30">
-              SM
+        {user && (
+          <div className={`shrink-0 border-t border-line p-2 ${collapsed ? 'flex flex-col items-center gap-2' : ''}`}>
+            <div className={`flex items-center gap-2 min-w-0 ${collapsed ? 'justify-center' : 'px-1.5 py-1'}`}>
+              {user.picture && !photoFailed ? (
+                <img
+                  src={user.picture}
+                  alt=""
+                  referrerPolicy="no-referrer"
+                  onError={() => setPhotoFailed(true)}
+                  className="w-7 h-7 rounded-full object-cover shrink-0"
+                />
+              ) : (
+                <div className="w-7 h-7 rounded-full bg-accent/15 text-accent text-[11px] font-semibold flex items-center justify-center shrink-0">
+                  {initials(user.name || user.email)}
+                </div>
+              )}
+              {!collapsed && (
+                <div className="min-w-0">
+                  <p className="text-[12px] font-medium truncate">{user.name}</p>
+                  <p className="text-[10px] text-ink3 truncate">{user.email}</p>
+                </div>
+              )}
             </div>
-            {!collapsed && (
-              <div className="min-w-0">
-                <p className="text-[12px] font-medium truncate leading-none">Sarah Mensah</p>
-                <p className="text-[11px] text-ink3 truncate mt-0.5">Compliance Lead</p>
-              </div>
-            )}
+            <button
+              type="button"
+              onClick={signOut}
+              title="Sign out"
+              className={`flex items-center gap-2 rounded-lg text-[12px] text-ink2 hover:text-ink hover:bg-panel2 cursor-pointer transition-colors ${collapsed ? 'p-2' : 'w-full px-2.5 py-2'}`}
+            >
+              <LogOut size={14} className="shrink-0" />
+              {!collapsed && <span>Sign out</span>}
+            </button>
           </div>
-        </div>
+        )}
       </aside>
     </>
   );

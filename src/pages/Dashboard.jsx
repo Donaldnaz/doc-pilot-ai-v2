@@ -1,159 +1,141 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import {
-  FileText, CheckCircle2, Loader2, Sparkles, UploadCloud,
-  ArrowRight, MessageSquareText, Activity, Bot, TrendingUp,
-} from 'lucide-react';
+import { UploadCloud, ArrowRight, MessageSquareText, BarChart3, Search } from 'lucide-react';
 import { useApp } from '../context/AppContext';
+import { useAuth } from '../context/AuthContext';
 import LoadingState from '../components/common/LoadingState';
 import StatusBadge from '../components/common/StatusBadge';
 import FileTypeIcon from '../components/common/FileTypeIcon';
 import Button from '../components/common/Button';
-import { formatBytes, formatDate, formatRelative } from '../utils/format';
+import { formatBytes, formatDate } from '../utils/format';
+import { documentPath } from '../utils/documents';
 
-const PROMPTS = [
-  'Summarise the latest uploaded report.',
-  'What are the most important findings in our reports?',
-  'Find documents relating to company policies.',
-  'Compare our latest proposals.',
+const EXAMPLES = [
+  'Summarise the latest document.',
+  'What are the key risks?',
+  'Which dates or deadlines are mentioned?',
+];
+
+const ACTIONS = [
+  { to: '/assistant', title: 'Ask', text: 'Get an answer with the passage it came from.', icon: MessageSquareText },
+  { to: '/analysis', title: 'Analyse', text: 'Summarise, find risks, or compare two files.', icon: BarChart3 },
+  { to: '/search', title: 'Search', text: 'Look up a name, date, or phrase in the library.', icon: Search },
 ];
 
 export default function Dashboard() {
-  const { documents, conversations, loading } = useApp();
+  const { documents, loading } = useApp();
+  const { user } = useAuth();
+  const firstName = user?.name?.split(' ')[0];
   const navigate = useNavigate();
+  const [question, setQuestion] = useState('');
 
-  if (loading) return (
-    <div className="p-6 max-w-6xl mx-auto">
-      <LoadingState label="Loading your workspace…" rows={4} />
-    </div>
-  );
-
-  const stats = [
-    { label: 'Total Documents',  value: documents.length,                                           icon: FileText,         color: 'text-accent' },
-    { label: 'Processed',        value: documents.filter(d => d.status === 'ready').length,         icon: CheckCircle2,     color: 'text-success' },
-    { label: 'Processing',       value: documents.filter(d => ['processing','uploaded'].includes(d.status)).length, icon: Loader2, color: 'text-warn' },
-    { label: 'Conversations',    value: conversations.length,                                        icon: MessageSquareText,color: 'text-accent2' },
-  ];
+  const processing = documents.filter((d) =>
+    ['processing', 'uploaded', 'pending_upload'].includes(d.status)
+  ).length;
 
   const recent = [...documents]
     .sort((a, b) => new Date(b.uploadDate) - new Date(a.uploadDate))
     .slice(0, 5);
 
-  const activity = [
-    { icon: Activity,   text: 'Cloud Security Report.pdf indexed — 128 chunks ready.',   time: '25 min ago' },
-    { icon: TrendingUp, text: 'Risk analysis completed on Vendor Assessment Report.',      time: '2 h ago' },
-    { icon: Bot,        text: 'Assistant answered 3 questions on Product Strategy Q3.',   time: '4 h ago' },
-    { icon: UploadCloud,text: 'Q4 Marketing Budget.xlsx uploaded and queued.',             time: '1 d ago' },
-  ];
+  const ask = (event) => {
+    event.preventDefault();
+    const prompt = question.trim();
+    if (!prompt) return;
+    navigate('/assistant', { state: { prompt } });
+  };
+
+  if (loading) return (
+    <div className="p-6 md:p-8 max-w-3xl mx-auto">
+      <LoadingState label="Loading your documents…" rows={4} />
+    </div>
+  );
 
   return (
-    <div className="p-5 md:p-6 max-w-6xl mx-auto space-y-6">
-
-      {/* Header */}
-      <div className="flex flex-wrap items-end justify-between gap-4 pt-1">
+    <div className="p-6 md:p-8 max-w-5xl mx-auto space-y-8">
+      <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h2 className="text-[22px] font-semibold tracking-tight">Welcome back, Sarah.</h2>
-          <p className="mt-1 text-[13px] text-ink2">Your knowledge library is ready to explore.</p>
+          <h2 className="font-display text-[40px] leading-[0.95] tracking-tight md:text-[52px]">
+            {firstName ? `${firstName}, what should we read?` : 'What should we read?'}
+          </h2>
+          <p className="mt-3 max-w-xl text-[15px] text-ink2">
+            {processing > 0
+              ? `${processing} ${processing === 1 ? 'file is' : 'files are'} still processing. You can still ask about what you have uploaded.`
+              : 'Ask a question, or open a file below.'}
+          </p>
         </div>
         <Button onClick={() => navigate('/documents')}>
-          <UploadCloud size={14} /> Upload Document
+          <UploadCloud size={14} /> Upload
         </Button>
       </div>
 
-      {/* Stats */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
-        {stats.map(({ label, value, icon: Icon, color }) => (
-          <div key={label} className="rounded-xl border border-line bg-panel p-4">
-            <div className="flex items-center justify-between mb-3">
-              <p className="text-[11px] text-ink2 font-medium">{label}</p>
-              <Icon size={14} className={color} />
-            </div>
-            <p className="text-[26px] font-semibold tracking-tight">{value}</p>
-          </div>
+      <form onSubmit={ask} className="relative">
+        <label htmlFor="ask" className="sr-only">Ask about your documents</label>
+        <input
+          id="ask"
+          value={question}
+          onChange={(e) => setQuestion(e.target.value)}
+          placeholder="Ask about your documents…"
+          className="w-full rounded-2xl border border-line bg-panel/95 px-4 py-4 pr-24 text-[15px] text-ink placeholder:text-ink3 outline-none focus:border-accent/50"
+        />
+        <button
+          type="submit"
+          className="absolute right-2 top-1/2 -translate-y-1/2 rounded-xl bg-accent px-3.5 py-2 text-[13px] font-medium text-white hover:bg-accent/90 cursor-pointer"
+        >
+          Ask
+        </button>
+      </form>
+
+      <section className="grid gap-3 sm:grid-cols-3">
+        {ACTIONS.map(({ to, title, text, icon: Icon }) => (
+          <Link key={to} to={to} className="rounded-2xl border border-line bg-panel/95 p-4 hover:border-accent/40 transition-colors">
+            <Icon size={16} className="text-accent" />
+            <p className="mt-3 text-[15px] font-semibold">{title}</p>
+            <p className="mt-1 text-[13px] text-ink2 leading-relaxed">{text}</p>
+          </Link>
         ))}
-      </div>
+      </section>
 
-      <div className="grid lg:grid-cols-5 gap-4">
-
-        {/* Recent documents */}
-        <section className="lg:col-span-3 rounded-xl border border-line bg-panel overflow-hidden">
-          <div className="flex items-center justify-between px-4 py-3 border-b border-line">
-            <h3 className="text-[13px] font-semibold">Recent Documents</h3>
-            <Link to="/documents" className="flex items-center gap-1 text-[12px] text-accent hover:underline">
-              View all <ArrowRight size={12} />
+      <section>
+        <h3 className="text-[15px] font-semibold">Try a question</h3>
+        <div className="mt-3 flex flex-wrap gap-2">
+          {EXAMPLES.map((prompt) => (
+            <Link
+              key={prompt}
+              to="/assistant"
+              state={{ prompt }}
+              className="rounded-full border border-line bg-panel/95 px-3 py-1.5 text-[13px] text-ink2 hover:text-ink hover:border-line2"
+            >
+              {prompt}
             </Link>
-          </div>
-          <div>
-            {recent.length === 0 ? (
-              <p className="px-4 py-6 text-[12px] text-ink2 text-center">No documents yet.</p>
-            ) : recent.map((doc, i) => (
-              <Link
-                key={doc.id}
-                to={`/documents/${doc.id}`}
-                className={`flex items-center gap-3 px-4 py-3 hover:bg-panel2/60 transition-colors ${i < recent.length - 1 ? 'border-b border-line/50' : ''}`}
-              >
-                <FileTypeIcon fileName={doc.name} size={14} />
-                <div className="min-w-0 flex-1">
-                  <p className="text-[13px] font-medium truncate">{doc.name}</p>
-                  <p className="text-[11px] text-ink2 mt-0.5">
-                    {doc.fileType.toUpperCase()} · {formatBytes(doc.size)} · {formatDate(doc.uploadDate)}
-                  </p>
-                </div>
-                <StatusBadge status={doc.status} />
-              </Link>
-            ))}
-          </div>
-        </section>
-
-        {/* Activity */}
-        <section className="lg:col-span-2 rounded-xl border border-line bg-panel overflow-hidden">
-          <div className="px-4 py-3 border-b border-line">
-            <h3 className="text-[13px] font-semibold">Recent Activity</h3>
-          </div>
-          <ul>
-            {activity.map((a, i) => (
-              <li key={i} className={`flex gap-3 px-4 py-3 ${i < activity.length - 1 ? 'border-b border-line/50' : ''}`}>
-                <div className="mt-0.5 p-1.5 rounded-lg bg-panel2 border border-line shrink-0">
-                  <a.icon size={12} className="text-ink3" />
-                </div>
-                <div>
-                  <p className="text-[12px] text-ink2 leading-relaxed">{a.text}</p>
-                  <p className="text-[11px] text-ink3 mt-0.5">{a.time}</p>
-                </div>
-              </li>
-            ))}
-          </ul>
-        </section>
-      </div>
-
-      {/* Assistant CTA */}
-      <section className="rounded-xl border border-accent/20 bg-accent/[0.03] p-5 md:p-6">
-        <div className="flex items-start gap-4">
-          <div className="w-10 h-10 rounded-xl bg-accent/15 text-accent flex items-center justify-center shrink-0">
-            <Sparkles size={18} />
-          </div>
-          <div className="min-w-0 flex-1">
-            <h3 className="text-[14px] font-semibold">Ask DocPilot Assistant</h3>
-            <p className="mt-1 text-[12px] text-ink2 leading-relaxed max-w-lg">
-              Get grounded answers with citations, run analysis, compare documents and surface insights across your entire knowledge library.
-            </p>
-            <div className="mt-4 flex flex-wrap gap-2">
-              {PROMPTS.map(p => (
-                <Link
-                  key={p}
-                  to="/assistant"
-                  state={{ prompt: p }}
-                  className="rounded-lg border border-line bg-panel px-3 py-1.5 text-[12px] text-ink2 hover:text-ink hover:border-line2 transition-colors"
-                >
-                  {p}
-                </Link>
-              ))}
-            </div>
-            <Link to="/assistant" className="mt-4 inline-flex items-center gap-1.5 text-[12px] text-accent hover:underline">
-              Open AI Assistant <ArrowRight size={12} />
-            </Link>
-          </div>
+          ))}
         </div>
+      </section>
+
+      <section className="rounded-2xl border border-line bg-panel/95 overflow-hidden">
+        <div className="flex items-center justify-between px-5 py-4 border-b border-line">
+          <h3 className="text-[15px] font-semibold">Recent documents</h3>
+          <Link to="/documents" className="flex items-center gap-1 text-[13px] text-accent hover:underline">
+            View all <ArrowRight size={13} />
+          </Link>
+        </div>
+        {recent.length === 0 ? (
+          <p className="px-5 py-8 text-[14px] text-ink2 text-center">No documents yet. Upload a file to get started.</p>
+        ) : recent.map((doc, i) => (
+          <Link
+            key={doc.id}
+            to={documentPath(doc.id)}
+            className={`flex items-center gap-3 px-5 py-4 hover:bg-panel2/70 transition-colors ${i < recent.length - 1 ? 'border-b border-line/70' : ''}`}
+          >
+            <FileTypeIcon fileName={doc.name} size={16} />
+            <div className="min-w-0 flex-1">
+              <p className="text-[15px] font-medium truncate">{doc.name}</p>
+              <p className="text-[13px] text-ink2 mt-0.5">
+                {(doc.fileType || 'file').toUpperCase()} · {formatBytes(doc.size)} · {formatDate(doc.uploadDate)}
+              </p>
+            </div>
+            <StatusBadge status={doc.status} />
+          </Link>
+        ))}
       </section>
     </div>
   );

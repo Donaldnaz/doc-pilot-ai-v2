@@ -1,5 +1,5 @@
-import React, { useState } from 'react';
-import { BarChart3, Loader2, AlertCircle } from 'lucide-react';
+import React, { useEffect, useMemo, useState } from 'react';
+import { Loader2, AlertCircle } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import AnalysisSelector from '../components/analysis/AnalysisSelector';
 import AnalysisResults from '../components/analysis/AnalysisResults';
@@ -19,6 +19,16 @@ export default function Analysis() {
   const [error, setError] = useState(null);
 
   const isComparison = analysisType === 'comparison';
+  const usable = useMemo(() => documents.filter((d) => d.status !== 'failed'), [documents]);
+
+  useEffect(() => {
+    if (docA || usable.length === 0) return;
+    const preferred = usable.find((d) => d.status === 'ready')
+      || usable.find((d) => d.status === 'processing')
+      || usable[0];
+    setDocA(preferred.id);
+  }, [docA, usable]);
+
   const docAObj = documents.find((d) => d.id === docA);
   const docBObj = documents.find((d) => d.id === docB);
 
@@ -48,15 +58,10 @@ export default function Analysis() {
   };
 
   return (
-    <div className="p-4 md:p-6 max-w-7xl mx-auto space-y-5">
-      <div className="flex items-center gap-3">
-        <div className="p-2 rounded-lg bg-panel border border-line text-cyan">
-          <BarChart3 size={18} />
-        </div>
-        <div>
-          <h2 className="text-base font-semibold">Document Analysis</h2>
-          <p className="text-xs text-ink2">Select a document and an analysis operation, then run the assistant.</p>
-        </div>
+    <div className="p-6 md:p-8 max-w-6xl mx-auto space-y-6">
+      <div>
+        <h2 className="font-display text-[40px] leading-none tracking-tight">Analysis</h2>
+        <p className="mt-2 text-[15px] text-ink2">Choose a document and an analysis, then run it.</p>
       </div>
 
       <div className="grid lg:grid-cols-5 gap-5">
@@ -106,7 +111,7 @@ export default function Analysis() {
           {running && (
             <div className="h-full min-h-[400px] rounded-xl border border-line flex items-center justify-center">
               <div className="text-center">
-                <Loader2 size={28} className="animate-spin text-cyan mx-auto" />
+                <Loader2 size={28} className="animate-spin text-accent mx-auto" />
                 <p className="mt-3 text-xs text-ink2">Running analysis on the selected document…</p>
               </div>
             </div>

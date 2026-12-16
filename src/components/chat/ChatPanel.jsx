@@ -9,14 +9,14 @@ import LoadingState from '../common/LoadingState';
 function TypingIndicator() {
   return (
     <div className="flex gap-2.5">
-      <div className="w-7 h-7 rounded-lg bg-gradient-to-br from-cyan/80 to-teal/70 text-[#062031] flex items-center justify-center shrink-0 mt-0.5">
+      <div className="w-7 h-7 rounded-lg bg-gradient-to-br from-accent/80 to-success/70 text-white flex items-center justify-center shrink-0 mt-0.5">
         <Bot size={15} />
       </div>
       <div className="rounded-xl rounded-tl-sm bg-panel border border-line px-4 py-3 flex items-center gap-1.5">
         {[0, 1, 2].map((i) => (
           <span
             key={i}
-            className="w-1.5 h-1.5 rounded-full bg-cyan/70 animate-bounce"
+            className="w-1.5 h-1.5 rounded-full bg-accent/70 animate-bounce"
             style={{ animationDelay: `${i * 150}ms` }}
           />
         ))}
@@ -84,17 +84,18 @@ export default function ChatPanel({
   return (
     <div className={`flex flex-col min-h-0 ${className}`}>
       {header}
-      <div ref={scrollRef} className="flex-1 overflow-y-auto px-3 py-4 space-y-4 min-h-0">
+      <div ref={scrollRef} className="flex-1 overflow-y-auto px-4 py-6 min-h-0">
+        <div className="mx-auto w-full max-w-4xl space-y-4">
         {messages.length === 0 && !isTyping && (
-          <div className="pt-6 pb-4">
-            <div className="w-12 h-12 mx-auto rounded-2xl bg-gradient-to-br from-cyan/20 to-teal/10 border border-cyan/25 flex items-center justify-center glow-cyan">
-              <Bot size={22} className="text-cyan" />
+          <div className="pt-8 pb-4">
+            <div className="w-12 h-12 mx-auto rounded-2xl bg-gradient-to-br from-accent/20 to-success/10 border border-accent/25 flex items-center justify-center glow-accent">
+              <Bot size={22} className="text-accent" />
             </div>
-            <p className="mt-4 text-center text-xs text-ink2 leading-relaxed max-w-[85%] mx-auto">{welcomeNote}</p>
+            <p className="mt-4 text-center text-[15px] text-ink2 leading-relaxed">{welcomeNote}</p>
             {suggestedPrompts.length > 0 && (
               <div className="mt-6">
                 <p className="mb-2.5 px-1 text-[10px] uppercase tracking-wider text-ink2/70 font-medium flex items-center gap-1.5">
-                  <Sparkles size={11} className="text-cyan/70" /> Suggested
+                  <Sparkles size={11} className="text-accent/70" /> Suggested
                 </p>
                 <SuggestedPrompts prompts={suggestedPrompts} onSelect={send} />
               </div>
@@ -109,10 +110,11 @@ export default function ChatPanel({
         {isTyping && <TypingIndicator />}
 
         {sendError && (
-          <div className="rounded-xl border border-red-500/30 bg-red-500/10 px-3.5 py-2.5 text-xs text-red-300">
+          <div className="rounded-xl border border-danger/30 bg-danger/10 px-3.5 py-2.5 text-xs text-danger">
             {sendError} — your message was not answered. Please try again.
           </div>
         )}
+        </div>
       </div>
       <ChatInput
         onSend={send}

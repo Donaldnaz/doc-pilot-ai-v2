@@ -8,7 +8,7 @@ export default function DocumentMetadata({ document: doc }) {
   const items = [
     { icon: Hash, label: 'Document ID', value: doc.id },
     { icon: HardDrive, label: 'File size', value: formatBytes(doc.size) },
-    { icon: Layers, label: 'File type', value: doc.fileType.toUpperCase() },
+    { icon: Layers, label: 'File type', value: (doc.fileType || 'file').toUpperCase() },
     { icon: FileStack, label: 'Pages', value: doc.pages ?? '—' },
     { icon: CalendarDays, label: 'Uploaded', value: formatDate(doc.uploadDate) },
   ];

@@ -48,6 +48,12 @@ export function fileTypeInfo(name) {
   return FILE_TYPES[fileExtension(name)] || { label: 'FILE', color: '#94A7BD' };
 }
 
+export function initials(name) {
+  const parts = String(name || '').trim().split(/\s+/).filter(Boolean);
+  if (!parts.length) return 'U';
+  return `${parts[0][0]}${parts[1]?.[0] || ''}`.toUpperCase();
+}
+
 export function generateId(prefix = 'id') {
   return `${prefix}_${Math.random().toString(36).slice(2, 8)}${Date.now()
     .toString(36)

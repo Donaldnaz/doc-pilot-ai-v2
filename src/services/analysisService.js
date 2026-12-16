@@ -8,7 +8,7 @@ import * as mock from './mockService';
 
 export async function analyzeDocument({ documentId, analysisType }) {
   if (USE_MOCK_API) return mock.mockAnalyzeDocument({ documentId, analysisType });
-  return api.post(`/documents/${documentId}/analyze`, { analysisType });
+  return api.post(`/documents/${encodeURIComponent(documentId)}/analyze`, { analysisType });
 }
 
 export async function compareDocuments({ documentIds }) {

@@ -12,7 +12,7 @@ export default function ProcessingStatus({ processing, status }) {
       </div>
       <div className="h-1.5 rounded-full bg-panel2 overflow-hidden mb-4">
         <div
-          className={`h-full rounded-full transition-all duration-700 ${done ? 'bg-teal' : 'bg-gradient-to-r from-teal to-cyan'}`}
+          className={`h-full rounded-full transition-all duration-700 ${done ? 'bg-success' : 'bg-gradient-to-r from-success to-accent'}`}
           style={{ width: `${Math.max(p.progress, 3)}%` }}
         />
       </div>
@@ -28,7 +28,7 @@ export default function ProcessingStatus({ processing, status }) {
               <Icon size={12} className={spin && !itemDone ? 'animate-spin' : ''} />
               <p className="text-[10px] uppercase tracking-wider truncate">{label}</p>
             </div>
-            <p className={`mt-1 text-xs font-mono ${itemDone ? 'text-teal' : 'text-ink'}`}>{value}</p>
+            <p className={`mt-1 text-xs font-mono ${itemDone ? 'text-success' : 'text-ink'}`}>{value}</p>
           </div>
         ))}
       </div>

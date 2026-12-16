@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import {
   Plus, MessageSquareText, Bot, Trash2, Eraser, Menu, FileText, X, ChevronDown,
@@ -7,7 +7,6 @@ import { useApp } from '../context/AppContext';
 import ChatPanel from '../components/chat/ChatPanel';
 import Button from '../components/common/Button';
 import { formatRelative } from '../utils/format';
-import { mockDocuments } from '../data/mockDocuments';
 
 const SUGGESTED = [
   'Summarise the latest uploaded report.',
@@ -17,41 +16,46 @@ const SUGGESTED = [
   'Find all references to a particular topic.',
 ];
 
-const WELCOME =
-  "Hello! I'm DocPilot Assistant. I can help you explore your documents, find information, summarise reports, compare files and uncover important insights.";
+const WELCOME = 'Ask a question about your documents.';
 
 export default function Assistant() {
-  const { conversations, createConversation, clearConversation, deleteConversation } = useApp();
+  const { conversations, documents, loading, createConversation, clearConversation, deleteConversation } = useApp();
   const location = useLocation();
   const navigate = useNavigate();
   const [activeId, setActiveId] = useState(null);
   const [listOpen, setListOpen] = useState(false);
   const [attachDoc, setAttachDoc] = useState(null);
   const [attachOpen, setAttachOpen] = useState(false);
-  const [initialPrompt, setInitialPrompt] = useState(location.state?.prompt || null);
+  const [initialPrompt, setInitialPrompt] = useState(null);
+  const promptHandled = useRef(false);
 
+  const visible = useMemo(
+    () => conversations.filter((c) => c.scope !== 'document' || c.messages.length > 0),
+    [conversations]
+  );
   const active = conversations.find((c) => c.id === activeId);
-  const readyDocs = mockDocuments.filter((d) => d.status === 'ready');
+  const attachable = documents.filter((d) => d.status !== 'failed');
 
-  // Ensure there is always an active conversation. If a prompt is pending
-  // (from the dashboard), it goes into a fresh conversation.
   useEffect(() => {
-    if (conversations.length === 0) {
+    if (loading) return;
+    const prompt = location.state?.prompt;
+    if (prompt && !promptHandled.current) {
+      promptHandled.current = true;
       const conv = createConversation();
       setActiveId(conv.id);
-    } else if (!activeId || !conversations.find((c) => c.id === activeId)) {
-      setActiveId(conversations[0].id);
+      setInitialPrompt(prompt);
+      navigate('/assistant', { replace: true, state: {} });
+      return;
     }
-  }, [conversations, activeId, createConversation]);
-
-  // Route a pending prompt into a new conversation.
-  useEffect(() => {
-    if (!initialPrompt) return;
-    const conv = createConversation();
-    setActiveId(conv.id);
-    navigate('/assistant', { replace: true, state: {} });
-    // initialPrompt is consumed by ChatPanel's effect on mount.
-  }, [initialPrompt, createConversation, navigate]);
+    if (visible.length === 0) {
+      const conv = createConversation();
+      setActiveId(conv.id);
+      return;
+    }
+    if (!activeId || !visible.some((c) => c.id === activeId)) {
+      setActiveId(visible[0].id);
+    }
+  }, [loading, location.state, conversations, visible, activeId, createConversation, navigate]);
 
   const newConversation = () => {
     const conv = createConversation(attachDoc ? [attachDoc.id] : []);
@@ -65,7 +69,7 @@ export default function Assistant() {
       <div
         className={`${
           listOpen ? 'flex' : 'hidden md:flex'
-        } w-full md:w-64 shrink-0 flex-col border-r border-line bg-sidebar/60 md:flex`}
+        } w-full md:w-56 shrink-0 flex-col border-r border-line bg-sidebar/60 md:flex`}
       >
         <div className="flex items-center justify-between px-3 py-3 border-b border-line">
           <p className="text-[10px] uppercase tracking-wider text-ink2/70 font-medium px-1">Conversations</p>
@@ -83,19 +87,19 @@ export default function Assistant() {
           </Button>
         </div>
         <div className="flex-1 overflow-y-auto px-2 pb-3 space-y-1">
-          {conversations.map((c) => (
+          {visible.map((c) => (
             <div
               key={c.id}
               className={`group flex items-center gap-2 rounded-lg px-2.5 py-2 cursor-pointer transition-colors ${
                 c.id === activeId
-                  ? 'bg-cyan/10 border border-cyan/25'
+                  ? 'bg-accent/10 border border-accent/25'
                   : 'border border-transparent hover:bg-panel2/70'
               }`}
               onClick={() => { setActiveId(c.id); setListOpen(false); }}
             >
-              <MessageSquareText size={13} className={c.id === activeId ? 'text-cyan shrink-0' : 'text-ink2/70 shrink-0'} />
+              <MessageSquareText size={13} className={c.id === activeId ? 'text-accent shrink-0' : 'text-ink2/70 shrink-0'} />
               <div className="min-w-0 flex-1">
-                <p className={`text-xs truncate ${c.id === activeId ? 'text-cyan' : 'text-ink2'}`}>{c.title}</p>
+                <p className={`text-xs truncate ${c.id === activeId ? 'text-accent' : 'text-ink2'}`}>{c.title}</p>
                 <p className="text-[9px] text-ink2/60 mt-0.5">
                   {c.messages.length} messages · {formatRelative(c.updatedAt)}
                 </p>
@@ -131,12 +135,12 @@ export default function Assistant() {
           >
             <Menu size={16} />
           </button>
-          <div className="w-7 h-7 rounded-lg bg-gradient-to-br from-cyan/80 to-teal/70 text-[#062031] flex items-center justify-center shrink-0">
+          <div className="w-7 h-7 rounded-lg bg-gradient-to-br from-accent/80 to-success/70 text-white flex items-center justify-center shrink-0">
             <Bot size={15} />
           </div>
           <div className="min-w-0 flex-1">
             <p className="text-sm font-semibold truncate">{active?.title || 'New conversation'}</p>
-            <p className="text-[10px] text-ink2">General knowledge assistant · {conversations.length} conversations</p>
+            <p className="text-[13px] text-ink2">Answers stay grounded in your documents.</p>
           </div>
           <Button variant="secondary" size="sm" onClick={newConversation}>
             <Plus size={13} /> New
@@ -173,13 +177,16 @@ export default function Assistant() {
               </button>
             </div>
             <div className="p-2">
-              {readyDocs.map((d) => (
+              {attachable.length === 0 && (
+                <p className="px-3 py-4 text-xs text-ink2">Upload a document before attaching one.</p>
+              )}
+              {attachable.map((d) => (
                 <button
                   key={d.id}
                   onClick={() => { setAttachDoc(d); setAttachOpen(false); }}
                   className="w-full flex items-center gap-2.5 rounded-lg px-3 py-2.5 text-left hover:bg-panel2/70 cursor-pointer"
                 >
-                  <FileText size={14} className="text-cyan/70 shrink-0" />
+                  <FileText size={14} className="text-accent/70 shrink-0" />
                   <span className="text-xs truncate">{d.name}</span>
                 </button>
               ))}

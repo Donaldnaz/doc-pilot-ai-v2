@@ -1,57 +1,51 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
-import { MoreVertical, FolderOpen, Pencil, Trash2, Eye } from 'lucide-react';
+import { Pencil, Trash2 } from 'lucide-react';
 import FileTypeIcon from '../common/FileTypeIcon';
 import StatusBadge from '../common/StatusBadge';
 import { formatBytes, formatDate } from '../../utils/format';
+import { documentPath } from '../../utils/documents';
 
 export default function DocumentCard({ doc, onRename, onRemove }) {
   return (
-    <div
-      data-doc={doc.id}
-      className="group relative rounded-xl border border-line bg-panel p-4 hover:border-cyan/40 transition-all hover:shadow-[0_0_24px_rgba(22,199,220,0.07)]"
-    >
-      <div className="flex items-start gap-3">
+    <article className="group relative rounded-2xl border border-line bg-panel p-5 hover:border-accent/40 transition-colors">
+      <Link
+        to={documentPath(doc.id)}
+        className="absolute inset-0 rounded-2xl"
+        aria-label={`Open ${doc.name}`}
+      />
+      <div className="relative flex items-start gap-3 pointer-events-none">
         <FileTypeIcon fileName={doc.name} size={20} />
         <div className="min-w-0 flex-1">
-          <Link
-            to={`/documents/${doc.id}`}
-            className="block text-sm font-medium truncate hover:text-cyan transition-colors"
-            title={doc.name}
-          >
+          <p className="text-[15px] font-medium leading-snug" title={doc.name}>
             {doc.name}
-          </Link>
-          <p className="mt-1 text-[11px] text-ink2">
-            {formatBytes(doc.size)} · {doc.pages ? `${doc.pages} pages` : 'pages unknown'} · {formatDate(doc.uploadDate)}
+          </p>
+          <p className="mt-1.5 text-[13px] text-ink2">
+            {(doc.fileType || 'file').toUpperCase()} · {formatBytes(doc.size)} · {formatDate(doc.uploadDate)}
           </p>
         </div>
-      </div>
-      <div className="mt-3.5 flex items-center justify-between">
-        <StatusBadge status={doc.status} />
-        <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
-          <Link
-            to={`/documents/${doc.id}`}
-            className="p-1.5 rounded-md text-ink2 hover:text-cyan hover:bg-panel2 cursor-pointer"
-            title="Open workspace"
-          >
-            <Eye size={14} />
-          </Link>
+        <div className="pointer-events-auto relative z-10 flex items-center gap-0.5 shrink-0">
           <button
+            type="button"
             onClick={() => onRename(doc)}
-            className="p-1.5 rounded-md text-ink2 hover:text-cyan hover:bg-panel2 cursor-pointer"
+            className="p-1.5 rounded-md text-ink3 hover:text-accent hover:bg-panel2 cursor-pointer"
             title="Rename"
           >
             <Pencil size={14} />
           </button>
           <button
+            type="button"
             onClick={() => onRemove(doc)}
-            className="p-1.5 rounded-md text-ink2 hover:text-red-300 hover:bg-red-500/10 cursor-pointer"
+            className="p-1.5 rounded-md text-ink3 hover:text-danger hover:bg-danger/10 cursor-pointer"
             title="Remove"
           >
             <Trash2 size={14} />
           </button>
         </div>
       </div>
-    </div>
+      <div className="relative mt-4 pointer-events-none">
+        <StatusBadge status={doc.status} />
+      </div>
+    </article>
   );
 }

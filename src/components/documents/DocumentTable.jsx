@@ -4,6 +4,7 @@ import { Pencil, Trash2, Eye } from 'lucide-react';
 import FileTypeIcon from '../common/FileTypeIcon';
 import StatusBadge from '../common/StatusBadge';
 import { formatBytes, formatDate } from '../../utils/format';
+import { documentPath } from '../../utils/documents';
 
 export default function DocumentTable({ documents, onRename, onRemove }) {
   return (
@@ -27,8 +28,8 @@ export default function DocumentTable({ documents, onRename, onRemove }) {
                 <div className="flex items-center gap-2.5">
                   <FileTypeIcon fileName={doc.name} size={15} />
                   <Link
-                    to={`/documents/${doc.id}`}
-                    className="text-sm text-ink hover:text-cyan truncate max-w-[240px] transition-colors"
+                    to={documentPath(doc.id)}
+                    className="text-sm text-ink hover:text-accent truncate max-w-[240px] transition-colors"
                     title={doc.name}
                   >
                     {doc.name}
@@ -43,15 +44,15 @@ export default function DocumentTable({ documents, onRename, onRemove }) {
               <td className="px-4 py-3">
                 <div className="flex items-center justify-end gap-1">
                   <Link
-                    to={`/documents/${doc.id}`}
-                    className="p-1.5 rounded-md text-ink2 hover:text-cyan hover:bg-panel2 cursor-pointer"
+                    to={documentPath(doc.id)}
+                    className="p-1.5 rounded-md text-ink2 hover:text-accent hover:bg-panel2 cursor-pointer"
                     title="Open workspace"
                   >
                     <Eye size={14} />
                   </Link>
                   <button
                     onClick={() => onRename(doc)}
-                    className="p-1.5 rounded-md text-ink2 hover:text-cyan hover:bg-panel2 cursor-pointer"
+                    className="p-1.5 rounded-md text-ink2 hover:text-accent hover:bg-panel2 cursor-pointer"
                     title="Rename"
                   >
                     <Pencil size={14} />

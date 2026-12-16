@@ -19,7 +19,7 @@ export async function getDocuments() {
 
 export async function getDocument(id) {
   if (USE_MOCK_API) return mock.mockGetDocument(id);
-  return api.get(`/documents/${id}`);
+  return api.get(`/documents/${encodeURIComponent(id)}`);
 }
 
 export async function requestUploadUrl({ fileName, contentType, fileSize }) {

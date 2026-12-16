@@ -64,11 +64,11 @@ export default function DocumentUploader({ onUpload }) {
         onDrop={onDrop}
         className={`flex flex-col items-center justify-center rounded-xl border-2 border-dashed px-6 py-10 text-center cursor-pointer transition-all ${
           dragging
-            ? 'border-cyan bg-cyan/[0.07] scale-[1.005]'
-            : 'border-line bg-panel hover:border-cyan/40'
+            ? 'border-accent bg-accent/[0.07] scale-[1.005]'
+            : 'border-line bg-panel hover:border-accent/40'
         }`}
       >
-        <div className="p-3 rounded-full bg-cyan/10 border border-cyan/25 text-cyan">
+        <div className="p-3 rounded-full bg-accent/10 border border-accent/25 text-accent">
           <UploadCloud size={24} />
         </div>
         <p className="mt-3.5 text-sm font-medium">Drag & drop documents here</p>
@@ -93,13 +93,13 @@ export default function DocumentUploader({ onUpload }) {
             <div key={item.id} className="rounded-lg border border-line bg-panel px-3.5 py-2.5">
               <div className="flex items-center gap-2.5">
                 {item.stage === 'done' ? (
-                  <CheckCircle2 size={14} className="text-teal shrink-0" />
+                  <CheckCircle2 size={14} className="text-success shrink-0" />
                 ) : item.stage === 'error' ? (
                   <span className="text-red-300 text-xs">⚠</span>
                 ) : item.stage === 'processing' ? (
                   <Loader2 size={14} className="text-amber-300 animate-spin shrink-0" />
                 ) : (
-                  <FileUp size={14} className="text-cyan shrink-0" />
+                  <FileUp size={14} className="text-accent shrink-0" />
                 )}
                 <span className="text-xs truncate flex-1">{item.name}</span>
                 <span className="text-[10px] text-ink2">{formatBytes(item.size)}</span>
@@ -107,7 +107,7 @@ export default function DocumentUploader({ onUpload }) {
               {item.stage === 'uploading' && (
                 <div className="mt-2 h-1 rounded-full bg-panel2 overflow-hidden">
                   <div
-                    className="h-full bg-gradient-to-r from-teal to-cyan transition-all duration-200"
+                    className="h-full bg-gradient-to-r from-success to-accent transition-all duration-200"
                     style={{ width: `${item.progress}%` }}
                   />
                 </div>

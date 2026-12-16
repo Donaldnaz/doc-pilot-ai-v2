@@ -1,14 +1,16 @@
 import React, { createContext, useContext, useEffect, useState, useCallback, useRef } from 'react';
-import { getDocuments, requestUploadUrl, completeUpload, buildLocalDocument } from '../services/documentService';
+import { getDocuments, getDocument, requestUploadUrl, completeUpload, buildLocalDocument } from '../services/documentService';
 import { getConversations, sendMessage } from '../services/chatService';
 import { USE_MOCK_API } from '../services/api';
 import { generateId, fileExtension } from '../utils/format';
+import { normalizeDocument } from '../utils/documents';
+import { useAuth } from './AuthContext';
+
 const STORAGE_KEY = 'docpilot_state_v1';
 
 const AppContext = createContext(null);
 
 function loadPersisted() {
-  if (!USE_MOCK_API) return null;
   try {
     const raw = sessionStorage.getItem(STORAGE_KEY);
     return raw ? JSON.parse(raw) : null;
@@ -18,20 +20,21 @@ function loadPersisted() {
 }
 
 export function AppProvider({ children }) {
+  const { user } = useAuth();
   const [documents, setDocuments] = useState([]);
   const [conversations, setConversations] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
+  const [pageTitle, setPageTitle] = useState('');
   const hydratedRef = useRef(false);
 
   // Persist mock session state (documents + conversations) for this tab.
   useEffect(() => {
     if (!hydratedRef.current) return;
-    if (!USE_MOCK_API) return;
     try {
       sessionStorage.setItem(
         STORAGE_KEY,
-        JSON.stringify({ documents, conversations })
+        JSON.stringify(USE_MOCK_API ? { documents, conversations } : { conversations })
       );
     } catch {
       /* storage full / unavailable — non-fatal */
@@ -39,11 +42,22 @@ export function AppProvider({ children }) {
   }, [documents, conversations]);
 
   useEffect(() => {
+    if (!user) {
+      setDocuments([]);
+      setConversations([]);
+      setError(null);
+      setLoading(false);
+      hydratedRef.current = false;
+      return undefined;
+    }
+
     let cancelled = false;
+    setLoading(true);
     (async () => {
       const persisted = loadPersisted();
-      if (persisted && (persisted.documents?.length || persisted.conversations?.length)) {
-        setDocuments(persisted.documents || []);
+      if (USE_MOCK_API && persisted && (persisted.documents?.length || persisted.conversations?.length)) {
+        const docs = (persisted.documents || []).map(normalizeDocument);
+        setDocuments(docs);
         setConversations(persisted.conversations || []);
         hydratedRef.current = true;
         setLoading(false);
@@ -52,8 +66,15 @@ export function AppProvider({ children }) {
       try {
         const [docs, convs] = await Promise.all([getDocuments(), getConversations()]);
         if (cancelled) return;
-        setDocuments(docs);
-        setConversations(convs);
+        const normalized = (docs || []).map(normalizeDocument);
+        setDocuments(normalized);
+        setConversations((prev) => {
+          const remote = convs || [];
+          const remoteIds = new Set(remote.map((c) => c.id));
+          const saved = (persisted?.conversations || []).filter((c) => !remoteIds.has(c.id));
+          const local = prev.filter((c) => !remoteIds.has(c.id) && !saved.some((s) => s.id === c.id));
+          return [...local, ...saved, ...remote];
+        });
       } catch (err) {
         if (!cancelled) setError(err.message || 'Failed to load workspace data.');
       } finally {
@@ -66,7 +87,7 @@ export function AppProvider({ children }) {
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [user]);
 
   // ---------------------------------------------------------------
   // Documents
@@ -85,6 +106,16 @@ export function AppProvider({ children }) {
 
   const removeDocument = useCallback((id) => {
     setDocuments((prev) => prev.filter((d) => d.id !== id));
+  }, []);
+
+  const refreshDocuments = useCallback(async () => {
+    const remote = (await getDocuments()).map(normalizeDocument);
+    setDocuments((prev) => {
+      const ids = new Set(remote.map((d) => d.id));
+      const pending = prev.filter((d) => !ids.has(d.id));
+      return [...pending, ...remote];
+    });
+    setError(null);
   }, []);
 
   /**
@@ -118,13 +149,32 @@ export function AppProvider({ children }) {
       // Step 3 — notify Lambda upload is done → triggers Knowledge Base sync
       await completeUpload({ documentId });
 
-      const doc = buildLocalDocument({
+      const doc = normalizeDocument(buildLocalDocument({
         documentId,
         fileName: file.name,
         fileSize: file.size,
         fileType: ext,
-      });
+      }));
       setDocuments((prev) => [doc, ...prev]);
+
+      if (!USE_MOCK_API) {
+        patchDocument(documentId, {
+          status: 'processing',
+          processing: { pagesProcessed: 0, chunksIndexed: 0, progress: 25, indexed: false },
+        });
+        const poll = async (attempt) => {
+          try {
+            const fresh = normalizeDocument(await getDocument(documentId));
+            patchDocument(documentId, fresh);
+            if (fresh.status === 'ready' || fresh.status === 'failed' || attempt >= 5) return;
+          } catch {
+            return;
+          }
+          setTimeout(() => poll(attempt + 1), 4000);
+        };
+        setTimeout(() => poll(0), 3000);
+        return documentId;
+      }
 
       // Simulate processing: uploaded → processing → ready
       patchDocument(documentId, { status: 'processing' });
@@ -173,6 +223,7 @@ export function AppProvider({ children }) {
       createdAt: new Date().toISOString(),
       updatedAt: new Date().toISOString(),
       documentIds,
+      scope: documentIds.length ? 'document' : 'general',
       messages: [],
     };
     setConversations((prev) => [conv, ...prev]);
@@ -240,8 +291,11 @@ export function AppProvider({ children }) {
     conversations,
     loading,
     error,
+    pageTitle,
+    setPageTitle,
     renameDocument,
     removeDocument,
+    refreshDocuments,
     uploadDocument,
     patchDocument,
     createConversation,

@@ -2,11 +2,15 @@ import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Search as SearchIcon, Clock, ArrowRight, FileText, Filter, X } from 'lucide-react';
 import { searchDocuments } from '../services/searchService';
+import { useApp } from '../context/AppContext';
 import FileTypeIcon from '../components/common/FileTypeIcon';
 import StatusBadge from '../components/common/StatusBadge';
 import EmptyState from '../components/common/EmptyState';
 import LoadingState from '../components/common/LoadingState';
+import ErrorState from '../components/common/ErrorState';
+import { renderMarkdown } from '../utils/markdown';
 import { formatBytes, formatDate } from '../utils/format';
+import { documentPath } from '../utils/documents';
 
 const RECENT_KEY = 'docpilot_recent_searches';
 const TYPE_FILTERS = ['all', 'pdf', 'docx', 'xlsx'];
@@ -16,8 +20,11 @@ const DATE_FILTERS = [
 ];
 
 export default function Search() {
+  const { documents } = useApp();
   const [query, setQuery] = useState('');
   const [results, setResults] = useState(null);
+  const [summary, setSummary] = useState(null);
+  const [error, setError] = useState(null);
   const [running, setRunning] = useState(false);
   const [type, setType] = useState('all');
   const [date, setDate] = useState('any');
@@ -41,11 +48,15 @@ export default function Search() {
     setQuery(value);
     setRunning(true);
     setResults(null);
+    setSummary(null);
+    setError(null);
     if (!recent.includes(value)) setRecent((r) => [value, ...r].slice(0, 8));
     try {
-      const found = await searchDocuments(value);
-      setResults(found);
-    } catch {
+      const found = await searchDocuments(value, documents);
+      setSummary(found.summary || null);
+      setResults(found.results || []);
+    } catch (err) {
+      setError(err.message || 'Search failed.');
       setResults([]);
     } finally {
       setRunning(false);
@@ -62,7 +73,11 @@ export default function Search() {
   });
 
   return (
-    <div className="p-4 md:p-6 max-w-4xl mx-auto space-y-6">
+    <div className="p-6 md:p-8 max-w-3xl mx-auto space-y-6">
+      <div>
+        <h2 className="font-display text-[40px] leading-none tracking-tight">Search</h2>
+        <p className="mt-2 text-[15px] text-ink2">Find a passage or ask a question across your documents.</p>
+      </div>
       {/* Search field */}
       <div className="relative">
         <SearchIcon size={18} className="absolute left-4 top-1/2 -translate-y-1/2 text-ink2/60" />
@@ -72,11 +87,11 @@ export default function Search() {
           onChange={(e) => setQuery(e.target.value)}
           onKeyDown={(e) => e.key === 'Enter' && run()}
           placeholder="Search across your knowledge library…"
-          className="w-full rounded-2xl border border-line bg-panel pl-12 pr-28 py-4 text-sm text-ink placeholder:text-ink2/50 outline-none focus:border-cyan/50 focus:shadow-[0_0_24px_rgba(22,199,220,0.08)] transition-all"
+          className="w-full rounded-2xl border border-line bg-panel pl-12 pr-28 py-4 text-sm text-ink placeholder:text-ink2/50 outline-none focus:border-accent/50 focus:shadow-[0_0_24px_rgba(108,92,231,0.12)] transition-all"
         />
         <button
           onClick={() => run()}
-          className="absolute right-2 top-1/2 -translate-y-1/2 rounded-xl bg-cyan/90 text-[#062031] px-4 py-2.5 text-xs font-medium hover:bg-cyan transition-colors cursor-pointer"
+          className="absolute right-2 top-1/2 -translate-y-1/2 rounded-xl bg-accent/90 text-white px-4 py-2.5 text-xs font-medium hover:bg-accent transition-colors cursor-pointer"
         >
           Search
         </button>
@@ -90,7 +105,7 @@ export default function Search() {
             <button
               key={r}
               onClick={() => run(r)}
-              className="flex items-center gap-1 rounded-full border border-line bg-panel px-2.5 py-1 text-[11px] text-ink2 hover:text-cyan hover:border-cyan/40 cursor-pointer"
+              className="flex items-center gap-1 rounded-full border border-line bg-panel px-2.5 py-1 text-[11px] text-ink2 hover:text-accent hover:border-accent/40 cursor-pointer"
             >
               {r}
               <X
@@ -112,7 +127,7 @@ export default function Search() {
               key={t}
               onClick={() => setType(t)}
               className={`rounded-full px-2.5 py-1 border cursor-pointer ${
-                type === t ? 'border-cyan/40 text-cyan bg-cyan/10' : 'border-line text-ink2 hover:text-ink'
+                type === t ? 'border-accent/40 text-accent bg-accent/10' : 'border-line text-ink2 hover:text-ink'
               }`}
             >
               {t === 'all' ? 'All types' : t.toUpperCase()}
@@ -124,7 +139,7 @@ export default function Search() {
               key={d.id}
               onClick={() => setDate(d.id)}
               className={`rounded-full px-2.5 py-1 border cursor-pointer ${
-                date === d.id ? 'border-cyan/40 text-cyan bg-cyan/10' : 'border-line text-ink2 hover:text-ink'
+                date === d.id ? 'border-accent/40 text-accent bg-accent/10' : 'border-line text-ink2 hover:text-ink'
               }`}
             >
               {d.label}
@@ -137,9 +152,18 @@ export default function Search() {
       )}
 
       {/* Results */}
-      {running && <LoadingState label="Searching…" rows={3} />}
+      {running && <LoadingState label="Searching your library…" rows={3} />}
 
-      {results !== null && !running && filtered.length === 0 && (
+      {error && !running && <ErrorState message={error} onRetry={() => run(query)} />}
+
+      {summary && !running && !error && (
+        <section className="rounded-xl border border-accent/20 bg-accent/[0.04] p-4">
+          <p className="text-[11px] uppercase tracking-wider text-accent font-medium mb-2">Answer from your library</p>
+          <div className="chat-prose text-[13px]">{renderMarkdown(summary)}</div>
+        </section>
+      )}
+
+      {results !== null && !running && !error && filtered.length === 0 && !summary && (
         <EmptyState
           icon={SearchIcon}
           title={`No matches for “${query}”`}
@@ -149,28 +173,27 @@ export default function Search() {
 
       {results !== null && !running && (
         <div className="space-y-3">
-          {filtered.map((r, i) => (
-            <Link
-              key={i}
-              to={`/documents/${r.document.id}`}
-              className="block rounded-xl border border-line bg-panel p-4 hover:border-cyan/40 transition-colors group"
-            >
+          {filtered.map((r, i) => {
+            const linked = documents.some((d) => d.id === r.document.id);
+            const className = 'block rounded-xl border border-line bg-panel p-4 hover:border-accent/40 transition-colors group';
+            const body = (
+              <>
               <div className="flex items-center gap-2.5">
                 <FileTypeIcon fileName={r.document.name} size={15} />
-                <span className="text-sm font-medium truncate group-hover:text-cyan transition-colors">
+                <span className="text-sm font-medium truncate group-hover:text-accent transition-colors">
                   {r.document.name}
                 </span>
                 <StatusBadge status={r.document.status} />
-                <ArrowRight size={13} className="ml-auto text-ink2/50 group-hover:text-cyan shrink-0" />
+                {linked && <ArrowRight size={13} className="ml-auto text-ink2/50 group-hover:text-accent shrink-0" />}
               </div>
               <p className="mt-2 text-xs leading-relaxed text-ink2">
                 {r.highlight ? (
-                  <em>Filename match</em>
+                  r.excerpt
                 ) : (
                   <>
-                    {r.excerpt.split(new RegExp(`(${query.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')})`, 'ig')).map((part, j) =>
+                    {(r.excerpt || '').split(new RegExp(`(${query.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')})`, 'ig')).map((part, j) =>
                       part.toLowerCase() === query.toLowerCase() ? (
-                        <mark key={j} className="bg-cyan/20 text-cyan rounded px-0.5">{part}</mark>
+                        <mark key={j} className="bg-accent/15 text-accent rounded px-0.5">{part}</mark>
                       ) : (
                         part
                       )
@@ -179,11 +202,19 @@ export default function Search() {
                 )}
               </p>
               <p className="mt-2 text-[10px] text-ink2/60">
-                {r.document.fileType.toUpperCase()} · {formatBytes(r.document.size)} · {formatDate(r.document.uploadDate)}
+                {(r.document.fileType || 'file').toUpperCase()} · {formatBytes(r.document.size)} · {r.document.uploadDate ? formatDate(r.document.uploadDate) : 'Library'}
                 {r.page != null && <> · Page {r.page}</>}
               </p>
-            </Link>
-          ))}
+              </>
+            );
+            return linked ? (
+              <Link key={`${r.document.id}-${i}`} to={documentPath(r.document.id)} className={className}>
+                {body}
+              </Link>
+            ) : (
+              <div key={`${r.document.id}-${i}`} className={className}>{body}</div>
+            );
+          })}
         </div>
       )}
 
@@ -191,7 +222,7 @@ export default function Search() {
         <EmptyState
           icon={SearchIcon}
           title="Search your knowledge library"
-          description="Type a query to search across your processed documents. Try “encryption”, “refund” or “onboarding”."
+          description="Type a question or keyword. Search checks document names and asks the assistant for matching passages."
         />
       )}
     </div>

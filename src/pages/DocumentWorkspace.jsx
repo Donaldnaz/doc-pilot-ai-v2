@@ -20,29 +20,34 @@ const SUGGESTED = [
 
 export default function DocumentWorkspace() {
   const { id } = useParams();
-  const { documents, loading, createConversation, conversations } = useApp();
+  const { documents, loading, createConversation, conversations, setPageTitle } = useApp();
   const [panelOpen, setPanelOpen] = useState(true);
   const [conversationId, setConversationId] = useState(null);
-  const conversationIdRef = useRef(null);
+  const createdFor = useRef(null);
 
   const doc = useMemo(() => documents.find((d) => d.id === id), [documents, id]);
 
   useEffect(() => {
-    if (!doc) return;
-    if (conversationIdRef.current) return;
-    const existing = conversations.find(
-      (c) => c.documentIds?.includes(doc.id) && c.messages.length === 0
-    );
+    if (!doc) return undefined;
+    setPageTitle(doc.name);
+    return () => setPageTitle('');
+  }, [doc, setPageTitle]);
+
+  useEffect(() => {
+    if (!doc || loading) return;
+    const existing = [...conversations]
+      .filter((c) => c.documentIds?.includes(doc.id))
+      .sort((a, b) => new Date(b.updatedAt) - new Date(a.updatedAt))[0];
     if (existing) {
       setConversationId(existing.id);
-      conversationIdRef.current = existing.id;
+      createdFor.current = doc.id;
       return;
     }
+    if (createdFor.current === doc.id) return;
+    createdFor.current = doc.id;
     const conv = createConversation([doc.id]);
     setConversationId(conv.id);
-    conversationIdRef.current = conv.id;
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [doc?.id, conversations]);
+  }, [doc, loading, conversations, createConversation]);
 
   if (loading) {
     return (
@@ -60,7 +65,7 @@ export default function DocumentWorkspace() {
           title="Document not found"
           description={`No document with id "${id}" exists in this session. It may have been removed, or the session state was reset.`}
           action={
-            <Link to="/documents" className="inline-flex items-center gap-1.5 rounded-lg bg-cyan/90 text-[#062031] px-3.5 py-2 text-sm font-medium hover:bg-cyan transition-colors">
+            <Link to="/documents" className="inline-flex items-center gap-1.5 rounded-lg bg-accent/90 text-white px-3.5 py-2 text-sm font-medium hover:bg-accent transition-colors">
               <ArrowLeft size={14} /> Back to My Documents
             </Link>
           }
@@ -81,14 +86,14 @@ export default function DocumentWorkspace() {
         </Link>
         <div className="min-w-0 flex-1">
           <h2 className="text-sm font-semibold truncate">{doc.name}</h2>
-          <p className="text-[11px] text-ink2 font-mono">
-            {doc.id} · {doc.fileType.toUpperCase()} · status: {doc.status}
+          <p className="text-[11px] text-ink2">
+            {(doc.fileType || 'file').toUpperCase()} · {doc.status}
           </p>
         </div>
         <button
           onClick={() => setPanelOpen((v) => !v)}
           className={`flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-[11px] transition-colors cursor-pointer ${
-            panelOpen ? 'border-cyan/40 text-cyan bg-cyan/10' : 'border-line text-ink2 hover:text-ink'
+            panelOpen ? 'border-accent/40 text-accent bg-accent/10' : 'border-line text-ink2 hover:text-ink'
           }`}
           title={panelOpen ? 'Hide AI assistant' : 'Show AI assistant'}
         >
@@ -109,14 +114,14 @@ export default function DocumentWorkspace() {
         {panelOpen && (
           <aside className="lg:w-[380px] xl:w-[420px] shrink-0 border-t lg:border-t-0 lg:border-l border-line bg-panel/40 flex flex-col min-h-[440px] lg:min-h-0">
             <div className="flex items-center gap-2.5 px-4 py-3 border-b border-line">
-              <div className="w-7 h-7 rounded-lg bg-gradient-to-br from-cyan/80 to-teal/70 text-[#062031] flex items-center justify-center shrink-0">
+              <div className="w-7 h-7 rounded-lg bg-gradient-to-br from-accent/80 to-success/70 text-white flex items-center justify-center shrink-0">
                 <Bot size={15} />
               </div>
               <div className="min-w-0 flex-1">
                 <p className="text-xs font-semibold">DocPilot Assistant</p>
                 <p className="text-[10px] text-ink2 truncate">Grounded in this document</p>
               </div>
-              <Sparkles size={13} className="text-cyan/60 shrink-0" />
+              <Sparkles size={13} className="text-accent/60 shrink-0" />
             </div>
             {conversationId && (
               <ChatPanel

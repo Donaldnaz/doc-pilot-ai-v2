@@ -21,10 +21,11 @@ export default function ChatInput({ onSend, disabled, placeholder = 'Ask DocPilo
   };
 
   return (
-    <div className="border-t border-line bg-panel/60 px-3 py-3">
+    <div className="border-t border-line bg-panel/60 px-4 py-3">
+      <div className="mx-auto w-full max-w-4xl">
       {attachedDocument && (
-        <div className="mb-2 flex items-center gap-2 rounded-lg border border-cyan/25 bg-cyan/[0.06] px-2.5 py-1.5">
-          <FileText size={13} className="text-cyan" />
+        <div className="mb-2 flex items-center gap-2 rounded-lg border border-accent/25 bg-accent/[0.06] px-2.5 py-1.5">
+          <FileText size={13} className="text-accent" />
           <span className="text-[11px] text-ink2 truncate flex-1">{attachedDocument.name}</span>
           <span className="text-[10px] text-ink2/60">{formatBytes(attachedDocument.size)}</span>
           <button onClick={onClearAttachment} className="p-0.5 rounded text-ink2 hover:text-ink cursor-pointer" aria-label="Detach document">
@@ -32,11 +33,11 @@ export default function ChatInput({ onSend, disabled, placeholder = 'Ask DocPilo
           </button>
         </div>
       )}
-      <div className="flex items-end gap-2 rounded-xl border border-line bg-panel2/70 focus-within:border-cyan/50 transition-colors px-2.5 py-2">
+      <div className="flex items-end gap-2 rounded-xl border border-line bg-panel2/70 focus-within:border-accent/50 transition-colors px-2.5 py-2">
         {onPickAttachment && (
           <button
             onClick={onPickAttachment}
-            className="p-1.5 rounded-md text-ink2/70 hover:text-cyan cursor-pointer shrink-0"
+            className="p-1.5 rounded-md text-ink2/70 hover:text-accent cursor-pointer shrink-0"
             title="Attach a document as context"
           >
             <Paperclip size={15} />
@@ -55,7 +56,7 @@ export default function ChatInput({ onSend, disabled, placeholder = 'Ask DocPilo
         <button
           onClick={submit}
           disabled={disabled || !text.trim()}
-          className="p-2 rounded-lg bg-cyan/90 text-[#062031] hover:bg-cyan disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer transition-all shrink-0"
+          className="p-2 rounded-lg bg-accent/90 text-white hover:bg-accent disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer transition-all shrink-0"
           aria-label="Send message"
         >
           <Send size={15} />
@@ -65,6 +66,7 @@ export default function ChatInput({ onSend, disabled, placeholder = 'Ask DocPilo
         Enter to send · Shift+Enter for a new line
         {attachedDocument ? ' · grounded in the attached document' : ''}
       </p>
+      </div>
     </div>
   );
 }

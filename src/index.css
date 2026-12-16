@@ -10,7 +10,7 @@
   /* ── Brand accent ───────────────────────────────── */
   --color-accent:  #6c5ce7;   /* deep violet */
   --color-accent2: #4a90d9;   /* blue complement */
-  --color-success: #00b894;   /* teal green */
+  --color-success: #00b894;   /* success green */
   --color-warn:    #e17055;   /* warm orange */
   --color-danger:  #d63031;   /* red */
 
@@ -25,6 +25,7 @@
 
   /* ── Typography ─────────────────────────────────── */
   --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif;
+  --font-display: "Fraunces", Georgia, "Times New Roman", serif;
   --font-mono: "JetBrains Mono", ui-monospace, monospace;
 }
 
@@ -43,35 +44,56 @@ body {
 /* ── Scrollbars ───────────────────────────────────── */
 * {
   scrollbar-width: thin;
-  scrollbar-color: #2a2a30 transparent;
+  scrollbar-color: #ccc7bc transparent;
 }
-*::-webkit-scrollbar        { width: 5px; height: 5px; }
-*::-webkit-scrollbar-thumb  { background: #2a2a30; border-radius: 10px; }
+*::-webkit-scrollbar        { width: 6px; height: 6px; }
+*::-webkit-scrollbar-thumb  { background: #ccc7bc; border-radius: 10px; }
 *::-webkit-scrollbar-track  { background: transparent; }
 
-/* ── Accent glow (subtle, not laser) ─────────────── */
+/* ── Accent glow ──────────────────────────────────── */
 .glow-accent {
-  box-shadow: 0 0 0 1px rgba(124,106,247,0.3), 0 0 20px rgba(124,106,247,0.1);
+  box-shadow: 0 0 0 1px rgba(108,92,231,0.28), 0 8px 24px rgba(108,92,231,0.08);
 }
 
-/* ── Chat message prose ───────────────────────────── */
-.chat-prose p           { margin: 0.3rem 0; line-height: 1.65; }
-.chat-prose ul          { margin: 0.3rem 0; padding-left: 1.1rem; list-style: disc; }
-.chat-prose li          { margin: 0.15rem 0; }
-.chat-prose strong      { color: #f0f0f2; font-weight: 600; }
-.chat-prose h3          { font-size: 0.875rem; font-weight: 600; margin-top: 0.75rem; }
+/* ── Preference flags ─────────────────────────────── */
+html.reduce-motion *,
+html.reduce-motion *::before,
+html.reduce-motion *::after {
+  animation: none !important;
+  transition: none !important;
+}
+html.compact body { font-size: 13px; }
+
+/* ── Chat and analysis prose ──────────────────────── */
+.chat-prose { color: var(--color-ink); }
+.chat-prose p           { margin: 0.35rem 0; line-height: 1.65; }
+.chat-prose ul,
+.chat-prose ol          { margin: 0.35rem 0; padding-left: 1.15rem; }
+.chat-prose ul          { list-style: disc; }
+.chat-prose ol          { list-style: decimal; }
+.chat-prose li          { margin: 0.2rem 0; }
+.chat-prose strong      { color: var(--color-ink); font-weight: 650; }
+.chat-prose em          { font-style: italic; }
+.chat-prose h2          { font-size: 1rem; font-weight: 650; margin: 0.85rem 0 0.3rem; letter-spacing: -0.01em; }
+.chat-prose h3          { font-size: 0.9rem; font-weight: 650; margin: 0.75rem 0 0.25rem; }
+.chat-prose h4          { font-size: 0.82rem; font-weight: 650; margin: 0.6rem 0 0.2rem; color: var(--color-ink2); }
+.chat-prose hr          { border: 0; border-top: 1px solid var(--color-line); margin: 0.75rem 0; }
+.chat-prose table       { width: 100%; border-collapse: collapse; font-size: 12px; margin: 0.5rem 0; }
+.chat-prose th,
+.chat-prose td          { border: 1px solid var(--color-line); padding: 0.4rem 0.55rem; text-align: left; vertical-align: top; }
+.chat-prose th          { background: var(--color-panel2); font-weight: 600; }
 .chat-prose code {
   font-family: var(--font-mono);
-  background: rgba(124,106,247,0.1);
-  border: 1px solid #2a2a30;
+  background: rgba(108,92,231,0.08);
+  border: 1px solid var(--color-line);
   padding: 0.05rem 0.3rem;
   border-radius: 4px;
   font-size: 0.82em;
-  color: #a89cf7;
+  color: var(--color-accent);
 }
 .chat-prose pre {
-  background: #141417;
-  border: 1px solid #2a2a30;
+  background: var(--color-panel2);
+  border: 1px solid var(--color-line);
   border-radius: 8px;
   padding: 0.85rem 1rem;
   overflow-x: auto;
@@ -81,7 +103,7 @@ body {
   background: transparent;
   border: none;
   padding: 0;
-  color: #c8c8d8;
+  color: var(--color-ink);
 }
 
 /* ── Fade-in animation ────────────────────────────── */
@@ -90,3 +112,68 @@ body {
   to   { opacity: 1; transform: translateY(0); }
 }
 .animate-fadein { animation: fadeIn 0.18s ease-out; }
+
+/* ── Bouncing background blobs ────────────────────── */
+.blob {
+  position: absolute;
+  border-radius: 50%;
+  filter: blur(70px);
+  opacity: 0.55;
+  will-change: transform;
+}
+.blob-a {
+  width: 420px;
+  height: 420px;
+  background: #c4b5fd;
+  top: -140px;
+  right: -80px;
+  animation: blob-bounce 14s ease-in-out infinite;
+}
+.blob-b {
+  width: 340px;
+  height: 340px;
+  background: #93c5fd;
+  bottom: -120px;
+  right: 8%;
+  animation: blob-bounce 16s ease-in-out infinite reverse;
+}
+.blob-c {
+  width: 300px;
+  height: 300px;
+  background: #f9a8d4;
+  top: 18%;
+  left: -120px;
+  animation: blob-bounce 15s ease-in-out infinite;
+  animation-delay: -3s;
+}
+.blob-d {
+  width: 260px;
+  height: 260px;
+  background: #fde68a;
+  bottom: 8%;
+  left: 18%;
+  animation: blob-bounce 18s ease-in-out infinite reverse;
+  animation-delay: -5s;
+}
+
+.paper-a { animation: paper-a 8s ease-in-out infinite; }
+.paper-b { animation: paper-b 9s ease-in-out infinite; }
+@keyframes paper-a {
+  0%, 100% { transform: rotate(-7deg) translateY(0); }
+  50% { transform: rotate(-4deg) translateY(-10px); }
+}
+@keyframes paper-b {
+  0%, 100% { transform: rotate(5deg) translateY(0); }
+  50% { transform: rotate(3deg) translateY(8px); }
+}
+
+@keyframes blob-bounce {
+  0%, 100% { transform: translate(0, 0) scale(1); }
+  20% { transform: translate(48px, -70px) scale(1.12); }
+  45% { transform: translate(-40px, 36px) scale(0.9); }
+  70% { transform: translate(30px, 54px) scale(1.08); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .blob, .paper-a, .paper-b { animation: none; }
+}

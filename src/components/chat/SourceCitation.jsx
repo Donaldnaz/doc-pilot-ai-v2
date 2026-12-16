@@ -1,9 +1,14 @@
 import React, { useState } from 'react';
+import { Link } from 'react-router-dom';
 import { ChevronRight } from 'lucide-react';
 import FileTypeIcon from '../common/FileTypeIcon';
+import { useApp } from '../../context/AppContext';
+import { documentPath, resolveLibraryDocument } from '../../utils/documents';
 
 export default function SourceCitation({ source }) {
+  const { documents } = useApp();
   const [expanded, setExpanded] = useState(false);
+  const doc = resolveLibraryDocument(source, documents);
 
   return (
     <button
@@ -12,7 +17,17 @@ export default function SourceCitation({ source }) {
     >
       <div className="flex items-center gap-2">
         <FileTypeIcon fileName={source.documentName} size={12} />
-        <span className="text-[11px] text-ink2 truncate flex-1">{source.documentName}</span>
+        {doc ? (
+          <Link
+            to={documentPath(doc.id)}
+            onClick={(e) => e.stopPropagation()}
+            className="text-[11px] text-ink2 truncate flex-1 hover:text-accent"
+          >
+            {source.documentName}
+          </Link>
+        ) : (
+          <span className="text-[11px] text-ink2 truncate flex-1">{source.documentName}</span>
+        )}
         {source.page != null && (
           <span className="shrink-0 rounded-md bg-accent/10 border border-accent/20 px-1.5 py-0.5 text-[10px] text-accent font-mono">
             p.{source.page}
